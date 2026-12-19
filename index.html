@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dots and Boxes</title>
+<link rel="stylesheet" href="syncd-ui.css">
+</head>
+<body class="game">
+<main class="app">
+  <header class="topbar"><div class="brand"><span class="brand-mark">⁘</span>Dots and Boxes</div><div class="meta" id="meta"></div></header>
+  <div class="seats" id="seats"></div>
+  <div class="status" id="status">Loading…</div>
+  <div class="board board-dots" id="board" style="--n: 5; --chrome: 190px"></div>
+  <div class="hint">Draw a line between two dots. Close a box to keep it and go again. Most boxes wins.</div>
+</main>
+<script src="syncd-game.js"></script>
+<script src="table.js"></script>
+<script>
+// Take turns drawing a line between two dots. Close a box and it's yours, and you go again.
+// Most boxes when every line is drawn wins.
+var N = 5, NAMES = ['Red', 'Blue'], TONES = ['red', 'blue'], h, v, box, turn, res, last, again;
+function grid(rows, cols) { var a = []; for (var r = 0; r < rows; r++) a.push(new Array(cols).fill(null)); return a; }
+function closed(r, c) { return h[r][c] !== null && h[r + 1][c] !== null && v[r][c] !== null && v[r][c + 1] !== null; }
+function score(s) { var n = 0; box.forEach(function (row) { row.forEach(function (x) { if (x === s) n++; }); }); return n; }
+Table.start({
+  names: NAMES, tones: ['red', 'blue'],
+  reset: function () { h = grid(N + 1, N); v = grid(N, N + 1); box = grid(N, N); turn = 0; res = null; last = null; again = false; },
+  turn: function () { return turn; },
+  result: function () { return res; },
+  note: function () { return again ? 'Box! Go again' : ''; },
+  play: function (seat, m) {
+    if (!Array.isArray(m) || m.length !== 3 || (m[0] !== 'h' && m[0] !== 'v')) return false;
+    var a = m[0] === 'h' ? h : v, r = m[1], c = m[2];
+    if (r !== (r | 0) || c !== (c | 0) || r < 0 || c < 0 || r >= a.length || c >= a[0].length || a[r][c] !== null) return false;
+    a[r][c] = seat; last = m;
+    // The boxes this line borders.
+    var near = m[0] === 'h' ? [[r - 1, c], [r, c]] : [[r, c - 1], [r, c]], got = 0;
+    near.forEach(function (p) {
+      if (p[0] >= 0 && p[0] < N && p[1] >= 0 && p[1] < N && box[p[0]][p[1]] === null && closed(p[0], p[1])) { box[p[0]][p[1]] = seat; got++; }
+    });
+    again = got > 0;
+    if (score(0) + score(1) === N * N) { var a0 = score(0), a1 = score(1); res = a0 === a1 ? { draw: true } : { winner: a0 > a1 ? 0 : 1 }; }
+    else if (!got) turn = 1 - turn;
+    return true;
+  },
+  draw: function (ctx) {
+    var g = document.getElementById('board');
+    g.innerHTML = '';
+    for (var R = 0; R <= 2 * N; R++) for (var C = 0; C <= 2 * N; C++) {
+      var e;
+      if (R % 2 === 0 && C % 2 === 0) { e = document.createElement('div'); e.className = 'dp'; }
+      else if (R % 2 === 1 && C % 2 === 1) {
+        var o = box[(R - 1) / 2][(C - 1) / 2];
+        e = document.createElement('div'); e.className = 'box' + (o !== null ? ' tone-' + TONES[o] : '');
+        e.textContent = o !== null ? NAMES[o][0] : '';
+      } else {
+        var kind = R % 2 === 0 ? 'h' : 'v', r = kind === 'h' ? R / 2 : (R - 1) / 2, c = kind === 'h' ? (C - 1) / 2 : C / 2;
+        var own = (kind === 'h' ? h : v)[r][c];
+        e = document.createElement('button');
+        e.className = 'edge edge-' + kind + (own !== null ? ' tone-' + TONES[own] : '') + (last && last[0] === kind && last[1] === r && last[2] === c ? ' is-last' : '');
+        e.setAttribute('aria-label', (kind === 'h' ? 'across' : 'down') + ' line ' + (r + 1) + ', ' + (c + 1));
+        if (ctx.canMove && own === null) { e.classList.add('is-playable'); e.onclick = (function (m) { return function () { ctx.send(m); }; })([kind, r, c]); }
+      }
+      g.appendChild(e);
+    }
+    document.getElementById('meta').textContent = 'Red ' + score(0) + ' · Blue ' + score(1);
+  },
+});
+</script>
+</body>
+</html>
