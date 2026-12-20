@@ -6,7 +6,7 @@
 <title>Dots and Boxes</title>
 <link rel="stylesheet" href="syncd-ui.css">
 </head>
-<body class="game">
+<body class="game skinned skin-dots-and-boxes">
 <main class="app">
   <header class="topbar"><div class="brand">Dots and Boxes<span class="meta" id="meta"></span></div><div class="seats" id="seats"></div></header>
   <div class="status" id="status">Loading…</div>
@@ -14,6 +14,7 @@
   <div class="hint">Draw a line between two dots. Close a box to keep it and go again. Most boxes wins.</div>
 </main>
 <script src="syncd-game.js"></script>
+<script src="motion.js"></script>
 <script src="table.js"></script>
 <script>
 // Take turns drawing a line between two dots. Close a box and it's yours, and you go again.
@@ -23,6 +24,7 @@ function grid(rows, cols) { var a = []; for (var r = 0; r < rows; r++) a.push(ne
 function closed(r, c) { return h[r][c] !== null && h[r + 1][c] !== null && v[r][c] !== null && v[r][c + 1] !== null; }
 function score(s) { var n = 0; box.forEach(function (row) { row.forEach(function (x) { if (x === s) n++; }); }); return n; }
 Table.start({
+  motion: { win: true }, // confetti on a win (motion.js); this board animates itself
   names: NAMES, tones: ['red', 'blue'],
   reset: function () { h = grid(N + 1, N); v = grid(N, N + 1); box = grid(N, N); turn = 0; res = null; last = null; again = false; },
   turn: function () { return turn; },
@@ -65,6 +67,20 @@ Table.start({
     }
     document.getElementById('meta').textContent = 'Red ' + score(0) + ' · Blue ' + score(1);
   },
+});
+</script>
+<script src="help.js"></script>
+<script>
+Help.start({
+  id: 'dots-and-boxes',
+  title: 'Dots and Boxes',
+  steps: [
+    { text: 'Red goes first. Take turns drawing one line between two dots that are next to each other.', play: [['h', 0, 0], ['v', 2, 3], ['h', 3, 1], ['v', 0, 4]] },
+    { text: 'When you draw the last side of a square, it’s yours, and you get another turn.', play: [['h', 0, 0], ['v', 0, 0], ['h', 1, 0], ['v', 0, 1], ['h', 5, 4]] },
+    { text: 'Now you try. You’re Blue. The top left square has 3 sides. Draw the 4th side.', setup: [['h', 0, 0], ['v', 0, 0], ['h', 1, 0]], try: true, goal: [['v', 0, 1]], done: 'That square is yours! You go again.' },
+    { text: 'Be careful: if you draw the 3rd side of a square, the other player can finish it. When all the lines are drawn, whoever has more squares wins.' },
+    { text: 'Playing in a Syncd room? Tap Play Red or Play Blue at the top to join the game. Everyone else watches. Playing alone? You play both sides.' },
+  ],
 });
 </script>
 </body>
